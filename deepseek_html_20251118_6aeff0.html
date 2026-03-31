@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keseimbangan Pengguna - Utiliti Sut (Lengkap)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2c3e50;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --dark: #34495e;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        h1 {
+            color: var(--secondary);
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--primary);
+        }
+        h2 {
+            color: var(--primary);
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        h3 {
+            color: var(--dark);
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        label {
+            font-weight: bold;
+            color: var(--dark);
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+        .value-display {
+            display: flex;
+            justify-content: space-between;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        th {
+            background-color: var(--light);
+            color: var(--secondary);
+        }
+        .highlight {
+            background-color: #e8f4fd;
+            font-weight: bold;
+        }
+        .result {
+            background-color: #e8f5e9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        .formula {
+            font-family: 'Courier New', monospace;
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid var(--primary);
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        /* Tab Styles */
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: #f1f1f1;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+            margin-right: 5px;
+        }
+        .tab.active {
+            background: white;
+            font-weight: bold;
+            border-bottom: 1px solid white;
+            margin-bottom: -1px;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Quiz Styles */
+        .quiz-container {
+            margin-top: 20px;
+        }
+        .quiz-question {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .quiz-options {
+            margin: 10px 0;
+        }
+        .quiz-option {
+            margin: 8px 0;
+            padding: 10px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .quiz-option:hover {
+            background: #f0f0f0;
+        }
+        .quiz-option.selected {
+            background: #d4edda;
+            border-color: #c3e6cb;
+        }
+        .quiz-option.correct {
+            background: #d4edda;
+            border-color: #c3e6cb;
+        }
+        .quiz-option.incorrect {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+        }
+        .quiz-feedback {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        .quiz-feedback.correct {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            display: block;
+        }
+        .quiz-feedback.incorrect {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            display: block;
+        }
+        .quiz-button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        .quiz-button:hover {
+            background: #2980b9;
+        }
+        
+        /* Glossary Styles */
+        .glossary-item {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #ddd;
+        }
+        .glossary-term {
+            font-weight: bold;
+            color: var(--primary);
+        }
+        .glossary-definition {
+            margin-top: 5px;
+        }
+        
+        /* Concept Styles */
+        .concept-section {
+            margin-bottom: 25px;
+        }
+        
+        /* MUBalance Technique */
+        .mu-balance {
+            background-color: #e8f4fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+            border-left: 4px solid var(--primary);
+        }
+        .mu-balance-step {
+            margin: 10px 0;
+            display: flex;
+            align-items: flex-start;
+        }
+        .mu-balance-letter {
+            background: var(--primary);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Analisis Keseimbangan Pengguna - Teori Utiliti</h1>
+    
+    <div class="tabs">
+        <div class="tab active" data-tab="concepts">Konsep Asas</div>
+        <div class="tab" data-tab="interactive">Analisis Interaktif</div>
+        <div class="tab" data-tab="quiz">Kuiz Pengetahuan</div>
+        <div class="tab" data-tab="glossary">Glosari</div>
+    </div>
+    
+    <div class="tab-content active" id="concepts">
+        <div class="card">
+            <h2>Konsep Asas Keseimbangan Pengguna</h2>
+            
+            <div class="concept-section">
+                <h3>Utiliti dan Utiliti Sut</h3>
+                <p><strong>Utiliti</strong> merujuk kepada kepuasan atau faedah yang diperoleh pengguna daripada penggunaan sesuatu barang atau perkhidmatan.</p>
+                <p><strong>Utiliti Sut (Marginal Utility)</strong> ialah tambahan utiliti yang diperoleh daripada penggunaan satu unit tambahan sesuatu barang.</p>
+                <div class="formula">
+                    Utiliti Sut (MU) = ΔTotal Utiliti / ΔKuantiti
+                </div>
+                <p>Hukum utiliti sut berkurangan menyatakan bahawa apabila lebih banyak unit sesuatu barang digunakan, utiliti sut akan berkurangan.</p>
+            </div>
+            
+            <div class="concept-section">
+                <h3>Keseimbangan Pengguna</h3>
+                <p>Pengguna mencapai keseimbangan apabila mereka memaksimumkan utiliti dengan belanjawan yang terhad. Keseimbangan dicapai apabila:</p>
+                <div class="formula">
+                    MU<sub>K</sub> / P<sub>K</sub> = MU<sub>L</sub> / P<sub>L</sub>
+                </div>
+                <p>Dengan syarat:</p>
+                <div class="formula">
+                    Jumlah Perbelanjaan = Jumlah Pendapatan
+                </div>
+                <p>Di mana:</p>
+                <ul>
+                    <li>MU<sub>K</sub> = Utiliti sut barang K</li>
+                    <li>P<sub>K</sub> = Harga barang K</li>
+                    <li>MU<sub>L</sub> = Utiliti sut barang L</li>
+                    <li>P<sub>L</sub> = Harga barang L</li>
+                </ul>
+                <p>Jika MU<sub>K</sub>/P<sub>K</sub> > MU<sub>L</sub>/P<sub>L</sub>, pengguna harus membeli lebih banyak barang K dan kurang barang L.</p>
+                <p>Jika MU<sub>K</sub>/P<sub>K</sub> < MU<sub>L</sub>/P<sub>L</sub>, pengguna harus membeli lebih banyak barang L dan kurang barang K.</p>
+            </div>
+            
+            <div class="concept-section">
+                <h3>Pendekatan MU Balance</h3>
+                <div class="mu-balance">
+                    <p>Teknik MU Balance membantu memahami cara pengguna mencapai keseimbangan:</p>
+                    <div class="mu-balance-step">
+                        <div class="mu-balance-letter">M</div>
+                        <div><strong>Membanding</strong> nisbah utiliti sut per ringgit (MU/P) antara barang</div>
+                    </div>
+                    <div class="mu-balance-step">
+                        <div class="mu-balance-letter">U</div>
+                        <div><strong>Ubah suai</strong> nilai utiliti sut dengan menukar kuantiti barang yang dibeli</div>
+                    </div>
+                    <div class="mu-balance-step">
+                        <div class="mu-balance-letter">B</div>
+                        <div><strong>Buat analisis</strong> hubungan antara nilai utiliti sut dan kuantiti untuk mencapai keseimbangan</div>
+                    </div>
+                </div>
+                <p>Dengan mengikuti pendekatan ini, pengguna boleh menyesuaikan pembelian mereka sehingga nisbah MU/P sama untuk semua barang yang dibeli.</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="tab-content" id="interactive">
+        <div class="container">
+            <div class="card">
+                <h2>Kawalan Interaktif</h2>
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="quantityK">Kuantiti Barang K (Unit):</label>
+                        <input type="range" id="quantityK" min="1" max="5" value="3" step="1">
+                        <div class="value-display">
+                            <span>1</span>
+                            <span id="quantityKValue">3</span>
+                            <span>5</span>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="quantityL">Kuantiti Barang L (Unit):</label>
+                        <input type="range" id="quantityL" min="1" max="5" value="2" step="1">
+                        <div class="value-display">
+                            <span>1</span>
+                            <span id="quantityLValue">2</span>
+                            <span>5</span>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="income">Pendapatan (RM):</label>
+                        <input type="range" id="income" min="10" max="40" value="20" step="2">
+                        <div class="value-display">
+                            <span>10</span>
+                            <span id="incomeValue">20</span>
+                            <span>40</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="result">
+                    <h3>Keputusan Analisis</h3>
+                    <div id="analysisResult"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Data Utiliti Sut</h2>
+                <table id="utilityTable">
+                    <thead>
+                        <tr>
+                            <th>Kuantiti (Unit)</th>
+                            <th>Utiliti Sut Barang K (Util)</th>
+                            <th>Utiliti Sut Barang L (Util)</th>
+                            <th>MU<sub>K</sub>/P<sub>K</sub></th>
+                            <th>MU<sub>L</sub>/P<sub>L</sub></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Data akan diisi oleh JavaScript -->
+                    </tbody>
+                </table>
+                
+                <div class="formula">
+                    <p>Formula Keseimbangan: MU<sub>K</sub>/P<sub>K</sub> = MU<sub>L</sub>/P<sub>L</sub></p>
+                    <p>Dengan syarat: Jumlah Perbelanjaan = Jumlah Pendapatan</p>
+                    <p>Di mana: P<sub>K</sub> = RM2.00, P<sub>L</sub> = RM4.00</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="container">
+            <div class="card">
+                <h2>Perbandingan Utiliti Sut Per Ringgit</h2>
+                <div class="chart-container">
+                    <canvas id="utilityChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Analisis Perbelanjaan</h2>
+                <div class="chart-container">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="tab-content" id="quiz">
+        <div class="card">
+            <h2>Kuiz Pengetahuan - Keseimbangan Pengguna</h2>
+            
+            <div class="quiz-container">
+                <div class="quiz-question" id="question1">
+                    <h3>Soalan 1: Apakah syarat keseimbangan pengguna bagi dua barang?</h3>
+                    <div class="quiz-options">
+                        <div class="quiz-option" data-correct="false">A. MU<sub>x</sub> = MU<sub>y</sub></div>
+                        <div class="quiz-option" data-correct="false">B. MU<sub>x</sub> × P<sub>x</sub> = MU<sub>y</sub> × P<sub>y</sub></div>
+                        <div class="quiz-option" data-correct="true">C. MU<sub>x</sub>/P<sub>x</sub> = MU<sub>y</sub>/P<sub>y</sub></div>
+                        <div class="quiz-option" data-correct="false">D. MU<sub>x</sub> + MU<sub>y</sub> = P<sub>x</sub> + P<sub>y</sub></div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+                
+                <div class="quiz-question" id="question2">
+                    <h3>Soalan 2: Jika MU<sub>x</sub>/P<sub>x</sub> > MU<sub>y</sub>/P<sub>y</sub>, pengguna perlu …</h3>
+                    <div class="quiz-options">
+                        <div class="quiz-option" data-correct="true">A. Menambah penggunaan barang X</div>
+                        <div class="quiz-option" data-correct="false">B. Mengurangkan penggunaan barang X</div>
+                        <div class="quiz-option" data-correct="false">C. Menambah penggunaan barang Y</div>
+                        <div class="quiz-option" data-correct="false">D. Tidak mengubah apa-apa</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+                
+                <div class="quiz-question" id="question3">
+                    <h3>Soalan 3: Jika MU<sub>x</sub> = 12, P<sub>x</sub> = 3, MU<sub>y</sub> = 8, P<sub>y</sub> = 2, maka …</h3>
+                    <div class="quiz-options">
+                        <div class="quiz-option" data-correct="false">A. Pengguna berada dalam ketidakseimbangan</div>
+                        <div class="quiz-option" data-correct="true">B. MU<sub>x</sub>/P<sub>x</sub> = 4, MU<sub>y</sub>/P<sub>y</sub> = 4 → keseimbangan tercapai</div>
+                        <div class="quiz-option" data-correct="false">C. MU<sub>x</sub>/P<sub>x</sub> < MU<sub>y</sub>/P<sub>y</sub> → tambah X</div>
+                        <div class="quiz-option" data-correct="false">D. MU<sub>x</sub>/P<sub>x</sub> > MU<sub>y</sub>/P<sub>y</sub> → tambah X</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+                
+                <div class="quiz-question" id="question4">
+                    <h3>Soalan 4: Selepas harga barang X meningkat, nisbah MU<sub>x</sub>/P<sub>x</sub> akan …</h3>
+                    <div class="quiz-options">
+                        <div class="quiz-option" data-correct="false">A. Bertambah</div>
+                        <div class="quiz-option" data-correct="true">B. Berkurang</div>
+                        <div class="quiz-option" data-correct="false">C. Tidak berubah</div>
+                        <div class="quiz-option" data-correct="false">D. Sama dengan MU<sub>y</sub>/P<sub>y</sub></div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+                
+                <div class="quiz-question" id="question5">
+                    <h3>Soalan 5: Apabila pengguna menambah barang X, MU<sub>x</sub> akan …</h3>
+                    <div class="quiz-options">
+                        <div class="quiz-option" data-correct="false">A. Meningkat</div>
+                        <div class="quiz-option" data-correct="true">B. Menurun</div>
+                        <div class="quiz-option" data-correct="false">C. Kekal sama</div>
+                        <div class="quiz-option" data-correct="false">D. Bergantung pada harga</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+                
+                <div class="quiz-question" id="question6">
+                    <h3>Soalan 6: Keseimbangan pengguna boleh digambarkan sebagai …</h3>
+                    <div class="quiz-options">
+                        <div class="quiz-option" data-correct="true">A. Utiliti sut per ringgit barang X sama dengan utiliti sut per ringgit barang Y dengan pendapatan tertentu</div>
+                        <div class="quiz-option" data-correct="false">B. Jumlah barang yang dibeli oleh pengguna</div>
+                        <div class="quiz-option" data-correct="false">C. Harga barang X sama dengan harga barang Y</div>
+                        <div class="quiz-option" data-correct="false">D. Jumlah utiliti bagi semua barang adalah sama</div>
+                    </div>
+                    <div class="quiz-feedback"></div>
+                </div>
+                
+                <button class="quiz-button" id="checkAnswers">Semak Jawapan</button>
+                <button class="quiz-button" id="resetQuiz">Set Semula Kuiz</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="tab-content" id="glossary">
+        <div class="card">
+            <h2>Glosari Istilah Ekonomi</h2>
+            
+            <div class="glossary-item">
+                <div class="glossary-term">Utiliti (Utility)</div>
+                <div class="glossary-definition">Kepuasan atau faedah yang diperoleh pengguna daripada penggunaan barang atau perkhidmatan.</div>
+            </div>
+            
+            <div class="glossary-item">
+                <div class="glossary-term">Utiliti Sut (Marginal Utility)</div>
+                <div class="glossary-definition">Tambahan utiliti yang diperoleh daripada penggunaan satu unit tambahan sesuatu barang.</div>
+            </div>
+            
+            <div class="glossary-item">
+                <div class="glossary-term">Hukum Utiliti Sut Berkurangan</div>
+                <div class="glossary-definition">Prinsip yang menyatakan bahawa apabila lebih banyak unit sesuatu barang digunakan, utiliti sut akan berkurangan.</div>
+            </div>
+            
+            <div class="glossary-item">
+                <div class="glossary-term">Keseimbangan Pengguna (Consumer Equilibrium)</div>
+                <div class="glossary-definition">Keadaan di mana pengguna memaksimumkan utiliti dengan belanjawan yang terhad, dicapai apabila nisbah MU/P sama untuk semua barang dan jumlah perbelanjaan sama dengan pendapatan.</div>
+            </div>
+            
+            <div class="glossary-item">
+                <div class="glossary-term">Teknik MU Balance</div>
+                <div class="glossary-definition">Pendekatan pengguna membandingkan nisbah utiliti sut dan mengubah nilai MU untuk mencapai keseimbangan.</div>
+            </div>
+            
+            <div class="glossary-item">
+                <div class="glossary-term">Util</div>
+                <div class="glossary-definition">Unit ukuran hipotesis untuk utiliti atau kepuasan.</div>
+            </div>
+            
+            <div class="glossary-item">
+                <div class="glossary-term">Harga (Price)</div>
+                <div class="glossary-definition">Nilai monetari sesuatu barang atau perkhidmatan, biasanya dinyatakan dalam unit mata wang.</div>
+            </div>
+            
+            <div class="glossary-item">
+                <div class="glossary-term">Pendapatan (Income)</div>
+                <div class="glossary-definition">Jumlah wang yang diterima oleh pengguna dalam tempoh tertentu, yang boleh digunakan untuk membeli barang dan perkhidmatan.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data utiliti sut
+        const utilityData = [
+            { quantity: 1, muK: 60, muL: 80 },
+            { quantity: 2, muK: 48, muL: 68 },
+            { quantity: 3, muK: 36, muL: 48 },
+            { quantity: 4, muK: 24, muL: 32 },
+            { quantity: 5, muK: 12, muL: 16 }
+        ];
+
+        // Harga barang
+        const priceK = 2.00;
+        const priceL = 4.00;
+
+        // Elemen DOM
+        const quantityKSlider = document.getElementById('quantityK');
+        const quantityLSlider = document.getElementById('quantityL');
+        const incomeSlider = document.getElementById('income');
+        const quantityKValue = document.getElementById('quantityKValue');
+        const quantityLValue = document.getElementById('quantityLValue');
+        const incomeValue = document.getElementById('incomeValue');
+        const tableBody = document.getElementById('tableBody');
+        const analysisResult = document.getElementById('analysisResult');
+        
+        // Inisialisasi carta
+        const utilityChartCtx = document.getElementById('utilityChart').getContext('2d');
+        const budgetChartCtx = document.getElementById('budgetChart').getContext('2d');
+        
+        let utilityChart, budgetChart;
+
+        // Fungsi untuk mengira utiliti sut per ringgit
+        function calculateUtilityPerRinggit(mu, price) {
+            return mu / price;
+        }
+
+        // Fungsi untuk mengira jumlah perbelanjaan
+        function calculateTotalSpending(qtyK, qtyL) {
+            return (qtyK * priceK) + (qtyL * priceL);
+        }
+
+        // Fungsi untuk mengemas kini jadual
+        function updateTable() {
+            tableBody.innerHTML = '';
+            
+            utilityData.forEach(item => {
+                const muPerRinggitK = calculateUtilityPerRinggit(item.muK, priceK);
+                const muPerRinggitL = calculateUtilityPerRinggit(item.muL, priceL);
+                
+                const row = document.createElement('tr');
+                
+                // Tentukan jika baris ini perlu diserlahkan
+                const isHighlighted = 
+                    parseInt(item.quantity) === parseInt(quantityKSlider.value) || 
+                    parseInt(item.quantity) === parseInt(quantityLSlider.value);
+                
+                if (isHighlighted) {
+                    row.classList.add('highlight');
+                }
+                
+                row.innerHTML = `
+                    <td>${item.quantity}</td>
+                    <td>${item.muK}</td>
+                    <td>${item.muL}</td>
+                    <td>${muPerRinggitK.toFixed(2)}</td>
+                    <td>${muPerRinggitL.toFixed(2)}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // Fungsi untuk mengemas kini analisis
+        function updateAnalysis() {
+            const qtyK = parseInt(quantityKSlider.value);
+            const qtyL = parseInt(quantityLSlider.value);
+            const income = parseInt(incomeSlider.value);
+            
+            const muK = utilityData[qtyK - 1].muK;
+            const muL = utilityData[qtyL - 1].muL;
+            
+            const muPerRinggitK = calculateUtilityPerRinggit(muK, priceK);
+            const muPerRinggitL = calculateUtilityPerRinggit(muL, priceL);
+            
+            const totalSpending = calculateTotalSpending(qtyK, qtyL);
+            const isBudgetExceeded = totalSpending > income;
+            const isEquilibrium = Math.abs(muPerRinggitK - muPerRinggitL) < 0.1;
+            
+            let resultHTML = `
+                <p><strong>Kuantiti Barang K:</strong> ${qtyK} unit</p>
+                <p><strong>Kuantiti Barang L:</strong> ${qtyL} unit</p>
+                <p><strong>Utiliti Sut Barang K:</strong> ${muK} util</p>
+                <p><strong>Utiliti Sut Barang L:</strong> ${muL} util</p>
+                <p><strong>MU<sub>K</sub>/P<sub>K</sub>:</strong> ${muPerRinggitK.toFixed(2)} util/RM</p>
+                <p><strong>MU<sub>L</sub>/P<sub>L</sub>:</strong> ${muPerRinggitL.toFixed(2)} util/RM</p>
+                <p><strong>Jumlah Perbelanjaan:</strong> RM${totalSpending.toFixed(2)}</p>
+                <p><strong>Baki Pendapatan:</strong> RM${(income - totalSpending).toFixed(2)}</p>
+            `;
+            
+            if (isBudgetExceeded) {
+                resultHTML += `<p style="color: red;"><strong>AMARAN:</strong> Perbelanjaan melebihi pendapatan!</p>`;
+            } else if (isEquilibrium) {
+                resultHTML += `<p style="color: green;"><strong>KEADAAN KESEIMBANGAN:</strong> MU<sub>K</sub>/P<sub>K</sub> = MU<sub>L</sub>/P<sub>L</sub></p>`;
+                resultHTML += `<p><strong>Pendekatan MU Balance:</strong> Anda telah mencapai keseimbangan dengan membanding dan menyesuaikan pembelian sehingga nisbah MU/P sama!</p>`;
+            } else {
+                resultHTML += `<p style="color: orange;"><strong>BELUM KESEIMBANGAN:</strong> MU<sub>K</sub>/P<sub>K</sub> ≠ MU<sub>L</sub>/P<sub>L</sub></p>`;
+                
+                if (muPerRinggitK > muPerRinggitL) {
+                    resultHTML += `<p><strong>Cadangan:</strong> Tambah pembelian Barang K, kurangkan pembelian Barang L</p>`;
+                    resultHTML += `<p><strong>Pendekatan MU Balance:</strong> M - Membanding nisbah, U - Ubah suai kuantiti, B - Buat analisis untuk mencapai keseimbangan</p>`;
+                } else {
+                    resultHTML += `<p><strong>Cadangan:</strong> Tambah pembelian Barang L, kurangkan pembelian Barang K</p>`;
+                    resultHTML += `<p><strong>Pendekatan MU Balance:</strong> M - Membanding nisbah, U - Ubah suai kuantiti, B - Buat analisis untuk mencapai keseimbangan</p>`;
+                }
+            }
+            
+            analysisResult.innerHTML = resultHTML;
+        }
+
+        // Fungsi untuk mengemas kini carta utiliti
+        function updateUtilityChart() {
+            if (utilityChart) {
+                utilityChart.destroy();
+            }
+            
+            const quantities = utilityData.map(item => item.quantity);
+            const muPerRinggitK = utilityData.map(item => calculateUtilityPerRinggit(item.muK, priceK));
+            const muPerRinggitL = utilityData.map(item => calculateUtilityPerRinggit(item.muL, priceL));
+            
+            utilityChart = new Chart(utilityChartCtx, {
+                type: 'line',
+                data: {
+                    labels: quantities,
+                    datasets: [
+                        {
+                            label: 'MUₖ/Pₖ (Barang K)',
+                            data: muPerRinggitK,
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            tension: 0.3,
+                            fill: false
+                        },
+                        {
+                            label: 'MUₗ/Pₗ (Barang L)',
+                            data: muPerRinggitL,
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            tension: 0.3,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Utiliti Sut Per Ringgit (Util/RM)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Kuantiti (Unit)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Utiliti Sut Per Ringgit Mengikut Kuantiti'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Fungsi untuk mengemas kini carta belanjawan
+        function updateBudgetChart() {
+            if (budgetChart) {
+                budgetChart.destroy();
+            }
+            
+            const income = parseInt(incomeSlider.value);
+            const maxK = income / priceK;
+            const maxL = income / priceL;
+            
+            // Data untuk garis belanjawan
+            const budgetData = [
+                { x: 0, y: maxL },
+                { x: maxK, y: 0 }
+            ];
+            
+            // Titik pilihan semasa
+            const currentK = parseInt(quantityKSlider.value);
+            const currentL = parseInt(quantityLSlider.value);
+            
+            budgetChart = new Chart(budgetChartCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Garis Belanjawan',
+                            data: budgetData,
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                            showLine: true,
+                            fill: false,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Pilihan Semasa',
+                            data: [{ x: currentK, y: currentL }],
+                            backgroundColor: 'rgba(255, 99, 132, 1)',
+                            pointRadius: 8
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Kuantiti Barang L (Unit)'
+                            },
+                            max: Math.ceil(maxL)
+                        },
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Kuantiti Barang K (Unit)'
+                            },
+                            max: Math.ceil(maxK)
+                        }
+                    },
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Analisis Perbelanjaan'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.dataset.label === 'Pilihan Semasa') {
+                                        return `Pilihan: ${currentK}K, ${currentL}L`;
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Fungsi untuk mengemas kini semua elemen
+        function updateAll() {
+            quantityKValue.textContent = quantityKSlider.value;
+            quantityLValue.textContent = quantityLSlider.value;
+            incomeValue.textContent = incomeSlider.value;
+            
+            updateTable();
+            updateAnalysis();
+            updateUtilityChart();
+            updateBudgetChart();
+        }
+
+        // Fungsi untuk mengendalikan tab
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Remove active class from all tabs and contents
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to clicked tab and corresponding content
+                    tab.classList.add('active');
+                    const tabId = tab.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+        }
+
+        // Fungsi untuk mengendalikan kuiz
+        function setupQuiz() {
+            const options = document.querySelectorAll('.quiz-option');
+            const checkButton = document.getElementById('checkAnswers');
+            const resetButton = document.getElementById('resetQuiz');
+            
+            // Add click event to options
+            options.forEach(option => {
+                option.addEventListener('click', function() {
+                    // Remove selected class from all options in the same question
+                    const question = this.closest('.quiz-question');
+                    const optionsInQuestion = question.querySelectorAll('.quiz-option');
+                    optionsInQuestion.forEach(opt => opt.classList.remove('selected'));
+                    
+                    // Add selected class to clicked option
+                    this.classList.add('selected');
+                });
+            });
+            
+            // Check answers button
+            checkButton.addEventListener('click', function() {
+                const questions = document.querySelectorAll('.quiz-question');
+                
+                questions.forEach(question => {
+                    const selectedOption = question.querySelector('.quiz-option.selected');
+                    const feedback = question.querySelector('.quiz-feedback');
+                    
+                    if (selectedOption) {
+                        const isCorrect = selectedOption.getAttribute('data-correct') === 'true';
+                        
+                        // Remove previous classes
+                        selectedOption.classList.remove('correct', 'incorrect');
+                        feedback.classList.remove('correct', 'incorrect');
+                        
+                        if (isCorrect) {
+                            selectedOption.classList.add('correct');
+                            feedback.textContent = 'Jawapan anda betul!';
+                            feedback.classList.add('correct');
+                        } else {
+                            selectedOption.classList.add('incorrect');
+                            feedback.textContent = 'Jawapan anda salah. Cuba lagi.';
+                            feedback.classList.add('incorrect');
+                            
+                            // Highlight correct answer
+                            const correctOption = question.querySelector('.quiz-option[data-correct="true"]');
+                            correctOption.classList.add('correct');
+                        }
+                    } else {
+                        const feedback = question.querySelector('.quiz-feedback');
+                        feedback.textContent = 'Sila pilih jawapan.';
+                        feedback.classList.add('incorrect');
+                    }
+                });
+            });
+            
+            // Reset quiz button
+            resetButton.addEventListener('click', function() {
+                const options = document.querySelectorAll('.quiz-option');
+                const feedbacks = document.querySelectorAll('.quiz-feedback');
+                
+                options.forEach(option => {
+                    option.classList.remove('selected', 'correct', 'incorrect');
+                });
+                
+                feedbacks.forEach(feedback => {
+                    feedback.classList.remove('correct', 'incorrect');
+                    feedback.textContent = '';
+                });
+            });
+        }
+
+        // Event listeners
+        quantityKSlider.addEventListener('input', updateAll);
+        quantityLSlider.addEventListener('input', updateAll);
+        incomeSlider.addEventListener('input', updateAll);
+
+        // Inisialisasi awal
+        updateAll();
+        setupTabs();
+        setupQuiz();
+    </script>
+</body>
+</html>
